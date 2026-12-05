@@ -38,6 +38,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .card{max-width:340px;text-align:center}
 .card h1{font:400 40px/1.05 "Black Han Sans",sans-serif;margin:0 0 10px}
 .card p{margin:0 0 18px;color:#d6e4dc}
+#lvs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 20px}
+#lvs button{background:rgba(255,255,255,.1);color:var(--ink);box-shadow:none;min-height:44px;padding:0 16px;font-size:16px;border:2px solid rgba(255,255,255,.25)}
+#lvs button[aria-checked=true]{background:var(--ink);color:#123d2c;border-color:var(--ink)}
+.lvnote{font-size:13px;color:var(--dim);margin:-10px 0 18px}
 .card .big{font:400 64px/1 "Black Han Sans",sans-serif;color:var(--acc);margin:6px 0 4px}
 </style>
 </head>
@@ -50,7 +54,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="overlay">
  <div class="card" id="card">
   <h1>구슬 균형잡기</h1>
-  <p>1분 동안 휴대폰을 기울여 구슬을 굴리세요. 가운데 원에 있을수록 점수가 빨리 쌓여요 (초당 10·5·2·1점). 판 밖으로 떨어지면 그때까지 점수로 끝납니다. 시작할 때 들고 있는 각도가 수평 기준이 됩니다.</p>
+  <p>1분 동안 휴대폰을 기울여 구슬을 굴리세요. 가운데 원에 있을수록 점수가 빨리 쌓여요 (초당 10·5·2·1점). 난이도가 올라가면 구슬이 더 민감하고 미끄러워지며, 점수 구역이 좁아지고 바람처럼 구슬이 저절로 밀립니다. 판 밖으로 떨어지면 그때까지 점수로 끝납니다. 시작할 때 들고 있는 각도가 수평 기준이 됩니다.</p>
+  <div id="lvs" role="radiogroup" aria-label="난이도"></div>
   <button id="start">시작</button>
  </div>
 </div>
@@ -62,10 +67,19 @@ const timeEl=document.getElementById('time'),subEl=document.getElementById('sub'
 const overlay=document.getElementById('overlay'),card=document.getElementById('card');
 
 // 물리 상수 (판 반지름 = 1 단위)
-const G=2.6,FRICTION=0.6,MAX_TILT=0.6,BALL_R=0.09;
+const MAX_TILT=0.6,BALL_R=0.09;
+// 난이도: G=기울기 감도, fr=마찰(낮을수록 미끄러움), zs=점수 구역 크기 비율, wind=흔들림 세기
+const LEVELS=[
+ {name:'쉬움',G:2.6,fr:0.6,zs:1,wind:0},
+ {name:'보통',G:4,fr:0.35,zs:0.8,wind:0.35},
+ {name:'어려움',G:5.5,fr:0.2,zs:0.6,wind:0.8},
+ {name:'지옥',G:7.5,fr:0.08,zs:0.45,wind:1.4}];
+let lv=1;try{const v=+localStorage.getItem('marble-lv');if(LEVELS[v])lv=v;}catch(e){}
+let G,FRICTION,WIND,windPh=[0,0,0,0];
 const BR=5;
 const LIMIT=60;      // 한 판 제한 시간 (초)
-const ZONES=[{r:0.25,p:10},{r:0.5,p:5},{r:0.75,p:2},{r:9,p:1}]; // 중심 거리별 초당 점수
+const BASE_ZONES=[{r:0.25,p:10},{r:0.5,p:5},{r:0.75,p:2},{r:9,p:1}];
+let ZONES=BASE_ZONES; // 중심 거리별 초당 점수
 const zoneOf=d=>ZONES.find(z=>d<z.r);
 const barI=document.getElementById('barI');           // 3D 판 반지름 (월드 단위)
 const VIS_TILT=0.55;  // 판이 화면에서 기울어 보이는 비율
@@ -97,7 +111,7 @@ function canvasTex(w,h,paint){const c=document.createElement('canvas');c.width=w
  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;}
 
 // 판 윗면: 나뭇결 텍스처
-const woodTex=canvasTex(1024,1024,(x,w,h)=>{
+const makeWood=()=>canvasTex(1024,1024,(x,w,h)=>{
  const g=x.createRadialGradient(w/2,h/2,40,w/2,h/2,w/2);g.addColorStop(0,'#f0cd98');g.addColorStop(1,'#c78d50');
  x.fillStyle=g;x.fillRect(0,0,w,h);
  for(let i=0;i<70;i++){const y=i*h/70+Math.sin(i*1.7)*6;
@@ -111,7 +125,11 @@ const woodTex=canvasTex(1024,1024,(x,w,h)=>{
 });
 const tiltG=new THREE.Group();scene.add(tiltG);
 const sideMat=new THREE.MeshStandardMaterial({color:0x8a5528,roughness:0.7});
-const topMat=new THREE.MeshStandardMaterial({map:woodTex,roughness:0.65});
+const topMat=new THREE.MeshStandardMaterial({map:makeWood(),roughness:0.65});
+function applyLevel(){const L=LEVELS[lv];G=L.G;FRICTION=L.fr;WIND=L.wind;
+ ZONES=BASE_ZONES.map((z,i)=>({r:i<3?z.r*L.zs:9,p:z.p}));
+ topMat.map.dispose();topMat.map=makeWood();topMat.needsUpdate=true;
+ try{localStorage.setItem('marble-lv',lv)}catch(e){}}
 const board=new THREE.Mesh(new THREE.CylinderGeometry(BR,BR*0.97,0.5,96),[sideMat,topMat,sideMat]);
 board.position.y=-0.25;board.receiveShadow=true;board.castShadow=true;tiltG.add(board);
 const rimMat=new THREE.MeshStandardMaterial({color:0xa86a34,roughness:0.5,emissive:0xff6a1a,emissiveIntensity:0});
@@ -171,14 +189,15 @@ cv.addEventListener('pointermove',e=>{if(!touch)return;const s=Math.min(fig.clie
 const endTouch=()=>{touch=null;};cv.addEventListener('pointerup',endTouch);cv.addEventListener('pointercancel',endTouch);
 
 function start(){
+ applyLevel();windPh=windPh.map(()=>Math.random()*6.28);
  calibrate();ball={x:0,y:0,vx:0,vy:0,h:0,vh:0};tilt={x:0,y:0};ballM.quaternion.identity();
  state='play';elapsed=0;score=0;t0=performance.now();last=t0;overlay.hidden=true;timeEl.textContent='0';
  if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
 }
 function gameOver(fell){
  state='over';
- card.innerHTML='<h1>'+(fell?'떨어졌어요':'1분 완주!')+'</h1><div class="big">'+Math.floor(score)+'점</div><p>'+(fell?elapsed.toFixed(1)+'초 버팀':'끝까지 버텼어요')+'</p><button id="again">다시 하기</button>';
- document.getElementById('again').onclick=start;overlay.hidden=false;
+ card.innerHTML='<h1>'+(fell?'떨어졌어요':'1분 완주!')+'</h1><div class="big">'+Math.floor(score)+'점</div><p>'+(fell?elapsed.toFixed(1)+'초 버팀':'끝까지 버텼어요')+'</p><p class="lvnote">난이도: '+LEVELS[lv].name+'</p><div id="lvs" role="radiogroup" aria-label="난이도"></div><button id="again">다시 하기</button>';
+ renderLevels();document.getElementById('again').onclick=start;overlay.hidden=false;
 }
 
 const axis=new THREE.Vector3(),q=new THREE.Quaternion();
@@ -188,6 +207,8 @@ function step(now){
  const px=ball.x,py=ball.y;
  if(state==='play'){
   ball.vx+=G*Math.sin(tilt.x)*dt;ball.vy+=G*Math.sin(tilt.y)*dt;
+  if(WIND){const t=(now-t0)/1000;ball.vx+=WIND*(Math.sin(t*0.9+windPh[0])+0.6*Math.sin(t*2.3+windPh[1]))*dt;
+   ball.vy+=WIND*(Math.sin(t*0.7+windPh[2])+0.6*Math.sin(t*2.9+windPh[3]))*dt;}
   const f=Math.exp(-FRICTION*dt);ball.vx*=f;ball.vy*=f;
   ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
   elapsed=Math.min(LIMIT,(now-t0)/1000);
@@ -215,6 +236,10 @@ function step(now){
  requestAnimationFrame(step);
 }
 
+function renderLevels(){const box=document.getElementById('lvs');if(!box)return;
+ box.innerHTML=LEVELS.map((L,i)=>'<button type="button" role="radio" aria-checked="'+(i===lv)+'" data-i="'+i+'">'+L.name+'</button>').join('');
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>{lv=+b.dataset.i;applyLevel();renderLevels();});}
+renderLevels();applyLevel();
 document.getElementById('start').onclick=async()=>{await enableSensor();sensEl.textContent='센서 확인 중…';setTimeout(start,400);};
 size();last=performance.now();requestAnimationFrame(step);
 }
