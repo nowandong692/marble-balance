@@ -56,6 +56,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <h1>구슬 균형잡기</h1>
   <p>1분 동안 휴대폰을 기울여 구슬을 굴리세요. 가장자리에 가까울수록 점수가 빨리 쌓여요 (가운데부터 초당 1·2·5·10점). 난이도가 올라가면 구슬이 더 민감하고 미끄러워지며, 고득점 띠가 좁아지고 바람처럼 구슬이 저절로 밀립니다. 판 밖으로 떨어지면 그때까지 점수로 끝납니다. 시작할 때 들고 있는 각도가 수평 기준이 됩니다.</p>
   <div id="lvs" role="radiogroup" aria-label="난이도"></div>
+  <p class="lvnote" id="best"></p>
   <button id="start">시작</button>
  </div>
 </div>
@@ -195,9 +196,14 @@ function start(){
  state='play';elapsed=0;score=0;t0=performance.now();last=t0;overlay.hidden=true;timeEl.textContent='0';
  if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
 }
+// 기기 내 난이도별 최고 기록
+function loadBest(){try{return JSON.parse(localStorage.getItem('marble-best'))||{}}catch(e){return {}}}
+function saveBest(b){try{localStorage.setItem('marble-best',JSON.stringify(b))}catch(e){}}
 function gameOver(fell){
  state='over';
- card.innerHTML='<h1>'+(fell?'떨어졌어요':'1분 완주!')+'</h1><div class="big">'+Math.floor(score)+'점</div><p>'+(fell?elapsed.toFixed(1)+'초 버팀':'끝까지 버텼어요')+'</p><p class="lvnote">난이도: '+LEVELS[lv].name+'</p><div id="lvs" role="radiogroup" aria-label="난이도"></div><button id="again">다시 하기</button>';
+ const sc=Math.floor(score),b=loadBest(),prev=b[lv]||0,isNew=sc>prev;
+ if(isNew){b[lv]=sc;saveBest(b);}
+ card.innerHTML='<h1>'+(isNew&&sc>0?'신기록!':fell?'떨어졌어요':'1분 완주!')+'</h1><div class="big">'+sc+'점</div><p>'+(fell?elapsed.toFixed(1)+'초 버팀':'끝까지 버텼어요')+(isNew&&prev?' · 이전 최고 '+prev+'점':'')+'</p><p class="lvnote">난이도: '+LEVELS[lv].name+'</p><div id="lvs" role="radiogroup" aria-label="난이도"></div><p class="lvnote" id="best"></p><button id="again">다시 하기</button>';
  renderLevels();document.getElementById('again').onclick=start;overlay.hidden=false;
 }
 
@@ -239,7 +245,8 @@ function step(now){
 
 function renderLevels(){const box=document.getElementById('lvs');if(!box)return;
  box.innerHTML=LEVELS.map((L,i)=>'<button type="button" role="radio" aria-checked="'+(i===lv)+'" data-i="'+i+'">'+L.name+'</button>').join('');
- box.querySelectorAll('button').forEach(b=>b.onclick=()=>{lv=+b.dataset.i;applyLevel();renderLevels();});}
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>{lv=+b.dataset.i;applyLevel();renderLevels();});
+ const be=document.getElementById('best'),v=loadBest()[lv];if(be)be.textContent=LEVELS[lv].name+' 최고 기록: '+(v?v+'점':'아직 없음');}
 renderLevels();applyLevel();
 document.getElementById('start').onclick=async()=>{await enableSensor();sensEl.textContent='센서 확인 중…';setTimeout(start,400);};
 size();last=performance.now();requestAnimationFrame(step);
