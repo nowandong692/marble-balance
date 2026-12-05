@@ -3,44 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#123d2c">
+<meta name="theme-color" content="#0d0605">
 <title>구슬 균형잡기</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 놀이터 같은 가벼운 손맛, 군더더기 없는 아케이드
-   IDEA: 당구대 펠트 위 나무 원판에 올린 유리 구슬
-   PICTURE: 비스듬히 내려다본 3D 원판과 구르는 유리 구슬, 위쪽에 큰 시간 숫자
-   COLOUR and TYPE: 짙은 펠트 초록 바탕, 원목 판, 유리 구슬 파랑, 경고 주황 / Black Han Sans + Gothic A1
+/* VOICE: 손에 땀을 쥐는 아케이드, 떨어지면 끝장이라는 긴장감
+   IDEA: 끝없는 낭떠러지 위 돌기둥 꼭대기에 얹힌 나무 원판과 유리 구슬
+   PICTURE: 비스듬히 내려다본 3D 원판, 그 아래로 아득한 구덩이와 용암 빛, 떠오르는 불씨
+   COLOUR and TYPE: 숯빛 검정 바탕, 원목 판, 유리 구슬 파랑, 용암 주황 / Black Han Sans + Gothic A1
    LAYOUT: 세로 한 화면 고정, 시간 위, 판 가운데, 버튼 아래 */
-:root{color-scheme:dark;--bg:#123d2c;--ink:#f4f1e8;--dim:#a9c2b4;--acc:#ff8a3d}
+:root{color-scheme:dark;--bg:#0d0605;--ink:#f4f1e8;--dim:#c9aea4;--acc:#ff8a3d}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:radial-gradient(120% 80% at 50% 45%,#1b5a41,var(--bg) 70%);color:var(--ink);
+body{margin:0;background:var(--bg);color:var(--ink);
  font:16px/1.5 "Gothic A1",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-#app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom))}
-header{text-align:center}
+#app{z-index:1;position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom))}
+header{text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.8)}
 #time{font:400 clamp(48px,16vw,84px)/1 "Black Han Sans",sans-serif;letter-spacing:.01em;font-variant-numeric:tabular-nums}
 #sub{color:var(--dim);font-size:15px;min-height:23px;font-variant-numeric:tabular-nums}
 #bar{height:6px;max-width:320px;margin:8px auto 0;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
 #bar i{display:block;height:100%;width:100%;background:var(--acc);transform-origin:left}
 #zone{font-weight:700;color:var(--acc)}
 .fig{position:relative}
-canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+canvas{position:fixed;inset:0;width:100%!important;height:100%!important;display:block;z-index:0}
+header,footer{position:relative;z-index:1}
 footer{display:flex;flex-direction:column;align-items:center;gap:8px}
 button{font:700 18px "Gothic A1",sans-serif;color:#1b1206;background:var(--acc);border:0;border-radius:999px;
  min-height:52px;padding:0 34px;box-shadow:0 4px 0 #b85316;cursor:pointer}
 button:active{transform:translateY(3px);box-shadow:0 1px 0 #b85316}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #sensor{font-size:13px;color:var(--dim);text-align:center}
-#overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,28,20,.72);padding:24px}
+#overlay{z-index:3;position:fixed;inset:0;display:grid;place-items:center;background:rgba(12,4,3,.74);padding:24px}
+#danger{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;box-shadow:inset 0 0 18vmin 4vmin rgba(255,40,0,.85)}
+.ghost{background:rgba(255,255,255,.1);color:var(--ink);box-shadow:none;min-height:44px;padding:0 18px;font-size:15px;border:2px solid rgba(255,255,255,.25)}
+.ghost:active{transform:none;box-shadow:none}
 #overlay[hidden]{display:none}
 .card{max-width:340px;text-align:center}
 .card h1{font:400 40px/1.05 "Black Han Sans",sans-serif;margin:0 0 10px}
-.card p{margin:0 0 18px;color:#d6e4dc}
+.card p{margin:0 0 18px;color:#e6d6cf}
 #lvs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 20px}
 #lvs button{background:rgba(255,255,255,.1);color:var(--ink);box-shadow:none;min-height:44px;padding:0 16px;font-size:16px;border:2px solid rgba(255,255,255,.25)}
-#lvs button[aria-checked=true]{background:var(--ink);color:#123d2c;border-color:var(--ink)}
+#lvs button[aria-checked=true]{background:var(--ink);color:#2a0d06;border-color:var(--ink)}
 .lvnote{font-size:13px;color:var(--dim);margin:-10px 0 18px}
 .card .big{font:400 64px/1 "Black Han Sans",sans-serif;color:var(--acc);margin:6px 0 4px}
 </style>
@@ -49,8 +53,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="app">
  <header><div id="time">0</div><div id="sub">점</div><div id="bar"><i id="barI"></i></div></header>
  <div class="fig" id="fig"></div>
- <footer><div id="sensor">센서 확인 전</div></footer>
+ <footer><button class="ghost" id="mute" type="button">소리 켜짐</button><div id="sensor">센서 확인 전</div></footer>
 </div>
+<div id="danger"></div>
 <div id="overlay">
  <div class="card" id="card">
   <h1>구슬 균형잡기</h1>
@@ -92,16 +97,18 @@ let score=0,t0=0,elapsed=0,last=0,fallT=0,src='none',gotEvent=false,touch=null;
 if(!window.THREE){sensEl.textContent='3D 라이브러리를 불러오지 못했습니다. 새로고침해 주세요.';throw new Error('no three');}
 
 // 장면
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setClearColor(0x0d0605);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
 fig.appendChild(renderer.domElement);
 const cv=renderer.domElement;
 const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x160705,28,120);
 const camera=new THREE.PerspectiveCamera(40,1,0.1,200);
 
-scene.add(new THREE.HemisphereLight(0xfff4e0,0x0d3324,0.75));
+scene.add(new THREE.HemisphereLight(0xfff4e0,0x5a1a08,0.7));
+const glow=new THREE.PointLight(0xff5a1a,1.4,90,1.6);glow.position.set(0,-30,0);scene.add(glow);
 const sun=new THREE.DirectionalLight(0xffffff,0.9);
 sun.position.set(-4,14,6);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
@@ -138,8 +145,32 @@ const rimMat=new THREE.MeshStandardMaterial({color:0xa86a34,roughness:0.5,emissi
 const rim=new THREE.Mesh(new THREE.TorusGeometry(BR,0.09,12,128),rimMat);rim.rotation.x=Math.PI/2;tiltG.add(rim);
 
 // 바닥(그림자 받는 면)
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.ShadowMaterial({opacity:0.35}));
-floor.rotation.x=-Math.PI/2;floor.position.y=-3;floor.receiveShadow=true;scene.add(floor);
+// 낭떠러지: 판을 받친 돌기둥, 깊은 구덩이 벽, 바닥의 용암, 떠오르는 불씨
+const rockTex=canvasTex(512,512,(x,w,h)=>{x.fillStyle='#2b1d19';x.fillRect(0,0,w,h);
+ for(let i=0;i<900;i++){const v=20+Math.random()*50;x.fillStyle='rgba('+(v+20)+','+v+','+(v-8)+','+(0.25+Math.random()*0.4)+')';
+  x.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*26,1+Math.random()*60);}
+ x.strokeStyle='rgba(0,0,0,.6)';x.lineWidth=3;for(let i=0;i<14;i++){x.beginPath();let px=Math.random()*w;x.moveTo(px,0);
+  for(let y=0;y<=h;y+=32){px+=(Math.random()-.5)*30;x.lineTo(px,y);}x.stroke();}});
+rockTex.wrapS=rockTex.wrapT=THREE.RepeatWrapping;
+const pillarTex=rockTex.clone();pillarTex.needsUpdate=true;pillarTex.repeat.set(1,6);
+const pillar=new THREE.Mesh(new THREE.CylinderGeometry(1.3,2.4,80,24),new THREE.MeshStandardMaterial({map:pillarTex,roughness:1}));
+pillar.position.y=-40.6;scene.add(pillar);
+rockTex.repeat.set(6,3);
+const pit=new THREE.Mesh(new THREE.CylinderGeometry(26,16,110,48,1,true),new THREE.MeshStandardMaterial({map:rockTex,roughness:1,side:THREE.BackSide}));
+pit.position.y=-50;scene.add(pit);
+const lavaTex=canvasTex(512,512,(x,w,h)=>{const g=x.createRadialGradient(w/2,h/2,10,w/2,h/2,w/2);
+ g.addColorStop(0,'#ffcf5a');g.addColorStop(0.45,'#ff5a10');g.addColorStop(1,'#5a0d02');x.fillStyle=g;x.fillRect(0,0,w,h);
+ x.strokeStyle='rgba(40,6,2,.85)';for(let i=0;i<60;i++){x.lineWidth=2+Math.random()*7;x.beginPath();let a=Math.random()*w,b=Math.random()*h;x.moveTo(a,b);
+  for(let k=0;k<5;k++){a+=(Math.random()-.5)*90;b+=(Math.random()-.5)*90;x.lineTo(a,b);}x.stroke();}});
+const lava=new THREE.Mesh(new THREE.CircleGeometry(20,48),new THREE.MeshBasicMaterial({map:lavaTex,fog:false}));
+lava.rotation.x=-Math.PI/2;lava.position.y=-100;scene.add(lava);
+const EMB=220,embPos=new Float32Array(EMB*3),embSpd=new Float32Array(EMB);
+for(let i=0;i<EMB;i++){const r=3+Math.random()*13,a=Math.random()*6.28;embPos[i*3]=Math.cos(a)*r;embPos[i*3+1]=-100+Math.random()*100;embPos[i*3+2]=Math.sin(a)*r;embSpd[i]=3+Math.random()*6;}
+const embGeo=new THREE.BufferGeometry();embGeo.setAttribute('position',new THREE.BufferAttribute(embPos,3));
+const embers=new THREE.Points(embGeo,new THREE.PointsMaterial({color:0xff8a3d,size:0.35,transparent:true,opacity:0.85,blending:THREE.AdditiveBlending,depthWrite:false}));
+scene.add(embers);
+function moveEmbers(dt){for(let i=0;i<EMB;i++){let y=embPos[i*3+1]+embSpd[i]*dt;if(y>4)y=-100;embPos[i*3+1]=y;embPos[i*3]+=Math.sin(y*0.3+i)*dt*0.6;}
+ embGeo.attributes.position.needsUpdate=true;}
 
 // 구슬: 줄무늬가 있어 구르는 게 보이도록
 const ballTex=canvasTex(512,256,(x,w,h)=>{
@@ -153,11 +184,12 @@ const ballM=new THREE.Mesh(new THREE.SphereGeometry(R3,48,32),new THREE.MeshStan
 ballM.castShadow=true;tiltG.add(ballM);
 
 function size(){
- const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;
+ // 배경(낭떠러지)은 화면 전체에 그리고, 판은 가운데 영역(fig)에 맞춰 배치
+ const W=innerWidth,H=innerHeight,r=fig.getBoundingClientRect();if(!W||!H||!r.height)return;
  renderer.setSize(W,H,false);camera.aspect=W/H;
- // 판 전체가 화면 폭과 높이에 모두 들어오도록 거리 조정
- const fovV=camera.fov*Math.PI/180,fovH=2*Math.atan(Math.tan(fovV/2)*camera.aspect);
+ const tv=Math.tan(camera.fov*Math.PI/360),fovH=2*Math.atan(tv*W/H),fovV=2*Math.atan(tv*r.height/H);
  const need=BR*1.25,dist=Math.max(need/Math.tan(fovH/2),need/Math.tan(fovV/2)*0.85);
+ camera.setViewOffset(W,H,0,-((r.top+r.height/2)-H/2),W,H);
  camera.position.set(0,dist*0.88,dist*0.48);camera.lookAt(0,-0.4,0);camera.updateProjectionMatrix();
 }
 const ro=new ResizeObserver(size);ro.observe(fig);
@@ -191,6 +223,7 @@ cv.addEventListener('pointermove',e=>{if(!touch)return;const s=Math.min(fig.clie
 const endTouch=()=>{touch=null;};cv.addEventListener('pointerup',endTouch);cv.addEventListener('pointercancel',endTouch);
 
 function start(){
+ Music.start();
  applyLevel();windPh=windPh.map(()=>Math.random()*6.28);
  calibrate();ball={x:0,y:0,vx:0,vy:0,h:0,vh:0};tilt={x:0,y:0};ballM.quaternion.identity();
  state='play';elapsed=0;score=0;t0=performance.now();last=t0;overlay.hidden=true;timeEl.textContent='0';
@@ -207,6 +240,65 @@ function gameOver(fell){
  renderLevels();document.getElementById('again').onclick=start;overlay.hidden=false;
 }
 
+const dangerEl=document.getElementById('danger');
+// 긴장감 음악: Web Audio로 실시간 합성. 구슬이 가장자리에 갈수록 템포, 밝기, 고음 떨림이 올라감
+const Music=(()=>{
+ let ac=null,master,dF,dG,tG,lfo,next=0,beat=0,inten=0,running=false,rem=60,on=true;
+ try{on=localStorage.getItem('marble-mute')!=='1'}catch(e){}
+ const btn=document.getElementById('mute');
+ const label=()=>{btn.textContent=on?'소리 켜짐':'소리 꺼짐';btn.setAttribute('aria-pressed',String(!on));};label();
+ function init(){
+  if(ac)return true;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+  ac=new AC();master=ac.createGain();master.gain.value=on?0.7:0;
+  const comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(ac.destination);
+  dF=ac.createBiquadFilter();dF.type='lowpass';dF.frequency.value=250;dF.Q.value=6;
+  dG=ac.createGain();dG.gain.value=0;dF.connect(dG);dG.connect(master);
+  [[55,0.3,-7],[58.27,0.22,5],[82.41,0.12,0]].forEach(([f,v,dt])=>{const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=dt;
+   const g=ac.createGain();g.gain.value=v;o.connect(g);g.connect(dF);o.start();});
+  // 고음 트레몰로 (반음 부딪힘)
+  tG=ac.createGain();tG.gain.value=0;tG.connect(master);
+  const amp=ac.createGain();amp.gain.value=0.5;amp.connect(tG);
+  [880,932.33].forEach(f=>{const o=ac.createOscillator();o.type='triangle';o.frequency.value=f;const g=ac.createGain();g.gain.value=0.5;o.connect(g);g.connect(amp);o.start();});
+  lfo=ac.createOscillator();lfo.frequency.value=6;const lg=ac.createGain();lg.gain.value=0.5;lfo.connect(lg);lg.connect(amp.gain);lfo.start();
+  return true;
+ }
+ function env(node,t,peak,a,d){node.gain.setValueAtTime(0.0001,t);node.gain.exponentialRampToValueAtTime(peak,t+a);node.gain.exponentialRampToValueAtTime(0.0001,t+a+d);}
+ function kick(t,v){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(40,t+0.15);
+  env(g,t,v,0.005,0.25);o.connect(g);g.connect(master);o.start(t);o.stop(t+0.3);}
+ function pluck(t,f,v,dur){const o=ac.createOscillator(),fl=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.value=f;
+  fl.type='lowpass';fl.frequency.value=500+3500*inten;fl.Q.value=3;env(g,t,v,0.004,dur);o.connect(fl);fl.connect(g);g.connect(master);o.start(t);o.stop(t+dur+0.05);}
+ function click(t){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=2200;env(g,t,0.05,0.001,0.04);o.connect(g);g.connect(master);o.start(t);o.stop(t+0.06);}
+ function noise(t,v,dur,cut){const n=ac.sampleRate*dur,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;fl.type='lowpass';fl.frequency.value=cut;env(g,t,v,0.01,dur);
+  s.connect(fl);fl.connect(g);g.connect(master);s.start(t);}
+ // A 프리지안 오스티나토 (16분음표)
+ const PAT=[110,110,130.81,110,116.54,110,164.81,110,110,155.56,110,130.81,116.54,110,146.83,123.47];
+ function schedule(st,t){
+  if(st%8===0)kick(t,0.55+0.35*inten);
+  if(st%8===3)kick(t,0.25+0.3*inten);
+  if(inten>0.25||st%2===0)pluck(t,PAT[st]*(inten>0.7&&st%4===2?2:1),0.05+0.09*inten,0.09+0.05*(1-inten));
+  if(rem<10&&st%4===0)click(t);
+ }
+ return {
+  start(){if(!init())return;ac.resume&&ac.resume();running=true;inten=0;beat=0;next=ac.currentTime+0.06;
+   dG.gain.cancelScheduledValues(ac.currentTime);dG.gain.setTargetAtTime(0.1,ac.currentTime,0.3);},
+  update(x,r){if(!running)return;rem=r;inten+=(x-inten)*0.08;const t=ac.currentTime;
+   dF.frequency.setTargetAtTime(220+2400*inten,t,0.08);dG.gain.setTargetAtTime(0.08+0.1*inten,t,0.2);
+   tG.gain.setTargetAtTime(Math.max(0,inten-0.4)*0.22,t,0.1);lfo.frequency.setTargetAtTime(5+12*inten,t,0.2);
+   while(next<t+0.12){schedule(beat%16,next);next+=60/(84+110*inten)/4;beat++;}},
+  stop(kind){if(!ac||!running)return;running=false;const t=ac.currentTime;
+   dG.gain.setTargetAtTime(0,t,0.15);tG.gain.setTargetAtTime(0,t,0.05);
+   if(kind==='fall'){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(1500,t);o.frequency.exponentialRampToValueAtTime(70,t+1.5);
+    g.gain.setValueAtTime(0.22,t);g.gain.linearRampToValueAtTime(0.0001,t+1.55);o.connect(g);g.connect(master);o.start(t);o.stop(t+1.6);
+    noise(t+1.5,0.9,1.2,180);kick(t+1.5,0.9);}
+   else{[220,277.18,329.63,440].forEach((f,i)=>pluck(t+i*0.09,f,0.12,0.6));}},
+  toggle(){on=!on;label();try{localStorage.setItem('marble-mute',on?'0':'1')}catch(e){}
+   if(ac)master.gain.setTargetAtTime(on?0.7:0,ac.currentTime,0.05);},
+  suspend(h){if(!ac)return;h?ac.suspend():running&&ac.resume();}
+ };
+})();
+document.getElementById('mute').onclick=()=>Music.toggle();
+document.addEventListener('visibilitychange',()=>Music.suspend(document.hidden));
 const axis=new THREE.Vector3(),q=new THREE.Quaternion();
 function step(now){
  const dt=Math.min(0.05,(now-last)/1000);last=now;
@@ -223,12 +315,14 @@ function step(now){
   timeEl.textContent=Math.floor(score);
   subEl.innerHTML='점 · 남은 시간 '+(LIMIT-elapsed).toFixed(1)+'초 · <span id="zone">+'+z.p+'/초</span>';
   barI.style.transform='scaleX('+(1-elapsed/LIMIT)+')';
-  if(elapsed>=LIMIT){gameOver(false);if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}}
-  else if(Math.hypot(ball.x,ball.y)>1){state='fall';fallT=0;subEl.textContent='점 · 떨어짐!';
+  const dd=Math.hypot(ball.x,ball.y),rem=LIMIT-elapsed;
+  Music.update(Math.min(1,Math.max(0,(dd-0.15)/0.85)**1.2+(rem<10?0.25*(1-rem/10):0)),rem);
+  if(elapsed>=LIMIT){Music.stop('win');gameOver(false);if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}}
+  else if(Math.hypot(ball.x,ball.y)>1){state='fall';fallT=0;subEl.textContent='점 · 떨어짐!';Music.stop('fall');
    if(navigator.vibrate)try{navigator.vibrate([80,40,120])}catch(e){}}
  }else if(state==='fall'){
-  ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.vh-=9*dt;ball.h+=ball.vh*dt;fallT+=dt;
-  if(fallT>1.1)gameOver(true);
+  ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.vh-=22*dt;ball.h+=ball.vh*dt;fallT+=dt;
+  if(fallT>1.8)gameOver(true);
  }
  // 판 기울기 (화면에 보이는 각도는 조금 줄여 보기 편하게)
  tiltG.rotation.set(tilt.y*VIS_TILT,0,-tilt.x*VIS_TILT);
@@ -238,7 +332,10 @@ function step(now){
  if(dist>1e-6){axis.set(dz,0,-dx).normalize();q.setFromAxisAngle(axis,dist/R3);ballM.quaternion.premultiply(q);}
  // 가장자리 경고
  const d=Math.hypot(ball.x,ball.y);
- rimMat.emissiveIntensity=state==='play'&&d>0.7?Math.min(1,(d-0.7)/0.3)*1.2:0;
+ const warn=state==='play'&&d>0.7?Math.min(1,(d-0.7)/0.3):0;
+ rimMat.emissiveIntensity=warn*1.2;
+ dangerEl.style.opacity=state==='fall'?1:warn*(0.55+0.45*Math.sin(now/90));
+ moveEmbers(dt);
  renderer.render(scene,camera);
  requestAnimationFrame(step);
 }
