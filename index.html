@@ -21,7 +21,10 @@ body{margin:0;background:radial-gradient(120% 80% at 50% 45%,#1b5a41,var(--bg) 7
 #app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom))}
 header{text-align:center}
 #time{font:400 clamp(48px,16vw,84px)/1 "Black Han Sans",sans-serif;letter-spacing:.01em;font-variant-numeric:tabular-nums}
-#sub{color:var(--dim);font-size:14px;min-height:21px}
+#sub{color:var(--dim);font-size:15px;min-height:23px;font-variant-numeric:tabular-nums}
+#bar{height:6px;max-width:320px;margin:8px auto 0;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
+#bar i{display:block;height:100%;width:100%;background:var(--acc);transform-origin:left}
+#zone{font-weight:700;color:var(--acc)}
 .fig{position:relative}
 canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 footer{display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -40,14 +43,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </head>
 <body>
 <div id="app">
- <header><div id="time">0.0</div><div id="sub">초 버티는 중</div></header>
+ <header><div id="time">0</div><div id="sub">점</div><div id="bar"><i id="barI"></i></div></header>
  <div class="fig" id="fig"></div>
  <footer><div id="sensor">센서 확인 전</div></footer>
 </div>
 <div id="overlay">
  <div class="card" id="card">
   <h1>구슬 균형잡기</h1>
-  <p>휴대폰을 세로로 들고 기울여서 구슬이 판 밖으로 떨어지지 않게 버티세요. 시작할 때 들고 있는 각도가 수평 기준이 됩니다.</p>
+  <p>1분 동안 휴대폰을 기울여 구슬을 굴리세요. 가운데 원에 있을수록 점수가 빨리 쌓여요 (초당 10·5·2·1점). 판 밖으로 떨어지면 그때까지 점수로 끝납니다. 시작할 때 들고 있는 각도가 수평 기준이 됩니다.</p>
   <button id="start">시작</button>
  </div>
 </div>
@@ -60,12 +63,16 @@ const overlay=document.getElementById('overlay'),card=document.getElementById('c
 
 // 물리 상수 (판 반지름 = 1 단위)
 const G=2.6,FRICTION=0.6,MAX_TILT=0.6,BALL_R=0.09;
-const BR=5;           // 3D 판 반지름 (월드 단위)
+const BR=5;
+const LIMIT=60;      // 한 판 제한 시간 (초)
+const ZONES=[{r:0.25,p:10},{r:0.5,p:5},{r:0.75,p:2},{r:9,p:1}]; // 중심 거리별 초당 점수
+const zoneOf=d=>ZONES.find(z=>d<z.r);
+const barI=document.getElementById('barI');           // 3D 판 반지름 (월드 단위)
 const VIS_TILT=0.55;  // 판이 화면에서 기울어 보이는 비율
 
 let state='ready',ball={x:0,y:0,vx:0,vy:0,h:0,vh:0};
 let tilt={x:0,y:0},raw={b:null,g:null},base={b:0,g:0};
-let t0=0,elapsed=0,last=0,fallT=0,src='none',gotEvent=false,touch=null;
+let score=0,t0=0,elapsed=0,last=0,fallT=0,src='none',gotEvent=false,touch=null;
 
 if(!window.THREE){sensEl.textContent='3D 라이브러리를 불러오지 못했습니다. 새로고침해 주세요.';throw new Error('no three');}
 
@@ -96,7 +103,11 @@ const woodTex=canvasTex(1024,1024,(x,w,h)=>{
  for(let i=0;i<70;i++){const y=i*h/70+Math.sin(i*1.7)*6;
   x.strokeStyle='rgba(120,68,28,'+(0.08+0.1*Math.abs(Math.sin(i*2.3)))+')';x.lineWidth=2+3*Math.abs(Math.sin(i));
   x.beginPath();x.moveTo(0,y);for(let k=0;k<=8;k++)x.lineTo(k*w/8,y+Math.sin(k*0.9+i)*10);x.stroke();}
- x.strokeStyle='rgba(90,50,20,.4)';x.lineWidth=6;x.beginPath();x.arc(w/2,h/2,w*0.06,0,7);x.stroke();
+ // 점수 구역: 안쪽일수록 진하게
+ ZONES.slice(0,3).reverse().forEach((z,i)=>{x.fillStyle='rgba(110,55,15,'+(0.07+i*0.05)+')';x.beginPath();x.arc(w/2,h/2,w/2*z.r,0,7);x.fill();
+  x.strokeStyle='rgba(90,45,15,.45)';x.lineWidth=4;x.stroke();});
+ x.fillStyle='rgba(90,45,15,.5)';x.font='bold 34px sans-serif';x.textAlign='center';x.textBaseline='middle';
+ ZONES.forEach((z,i)=>{const r0=i?ZONES[i-1].r:0,rm=i?(r0+Math.min(z.r,1))/2:0;x.fillText(String(z.p),w/2,h/2-w/2*rm);});
 });
 const tiltG=new THREE.Group();scene.add(tiltG);
 const sideMat=new THREE.MeshStandardMaterial({color:0x8a5528,roughness:0.7});
@@ -161,12 +172,12 @@ const endTouch=()=>{touch=null;};cv.addEventListener('pointerup',endTouch);cv.ad
 
 function start(){
  calibrate();ball={x:0,y:0,vx:0,vy:0,h:0,vh:0};tilt={x:0,y:0};ballM.quaternion.identity();
- state='play';elapsed=0;t0=performance.now();last=t0;overlay.hidden=true;subEl.textContent='초 버티는 중';
+ state='play';elapsed=0;score=0;t0=performance.now();last=t0;overlay.hidden=true;timeEl.textContent='0';
  if(navigator.vibrate)try{navigator.vibrate(30)}catch(e){}
 }
-function gameOver(){
+function gameOver(fell){
  state='over';
- card.innerHTML='<h1>떨어졌어요</h1><div class="big">'+elapsed.toFixed(1)+'초</div><p>버틴 시간</p><button id="again">다시 하기</button>';
+ card.innerHTML='<h1>'+(fell?'떨어졌어요':'1분 완주!')+'</h1><div class="big">'+Math.floor(score)+'점</div><p>'+(fell?elapsed.toFixed(1)+'초 버팀':'끝까지 버텼어요')+'</p><button id="again">다시 하기</button>';
  document.getElementById('again').onclick=start;overlay.hidden=false;
 }
 
@@ -179,12 +190,17 @@ function step(now){
   ball.vx+=G*Math.sin(tilt.x)*dt;ball.vy+=G*Math.sin(tilt.y)*dt;
   const f=Math.exp(-FRICTION*dt);ball.vx*=f;ball.vy*=f;
   ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
-  elapsed=(now-t0)/1000;timeEl.textContent=elapsed.toFixed(1);
-  if(Math.hypot(ball.x,ball.y)>1){state='fall';fallT=0;subEl.textContent='초 · 떨어짐!';
+  elapsed=Math.min(LIMIT,(now-t0)/1000);
+  const z=zoneOf(Math.hypot(ball.x,ball.y));score+=z.p*dt;
+  timeEl.textContent=Math.floor(score);
+  subEl.innerHTML='점 · 남은 시간 '+(LIMIT-elapsed).toFixed(1)+'초 · <span id="zone">+'+z.p+'/초</span>';
+  barI.style.transform='scaleX('+(1-elapsed/LIMIT)+')';
+  if(elapsed>=LIMIT){gameOver(false);if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}}
+  else if(Math.hypot(ball.x,ball.y)>1){state='fall';fallT=0;subEl.textContent='점 · 떨어짐!';
    if(navigator.vibrate)try{navigator.vibrate([80,40,120])}catch(e){}}
  }else if(state==='fall'){
   ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.vh-=9*dt;ball.h+=ball.vh*dt;fallT+=dt;
-  if(fallT>1.1)gameOver();
+  if(fallT>1.1)gameOver(true);
  }
  // 판 기울기 (화면에 보이는 각도는 조금 줄여 보기 편하게)
  tiltG.rotation.set(tilt.y*VIS_TILT,0,-tilt.x*VIS_TILT);
